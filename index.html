@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AppsFlyer SDK Event Mapper</title>
+    <style>
+        :root {
+            /* Light Theme (Defaults) */
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-header: #f1f5f9;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #cbd5e1;
+            
+            --primary: #00ca9d; /* AppsFlyer Green */
+            --primary-bg-alpha: rgba(0, 202, 157, 0.1);
+            --primary-text-dark: #008768;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --overlay: rgba(15, 23, 42, 0.4);
+            
+            /* Network Brands */
+            --meta: #1877F2;
+            --tiktok: #fe2c55;
+            --google: #4285F4;
+            --amazon: #FF9900;
+            --pinterest: #E60023;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Variables */
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-header: #151f32;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --primary-bg-alpha: rgba(0, 202, 157, 0.2);
+            --primary-text-dark: #5cf6d3;
+            --overlay: rgba(0, 0, 0, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        header {
+            max-width: 1800px;
+            margin: 0 auto 1.5rem auto;
+            position: relative;
+            text-align: center;
+            padding-bottom: 1rem;
+        }
+
+        /* Action Buttons Action bar Layout styling */
+        .action-bar-left {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .export-btn, .import-label-btn {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.6rem 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .export-btn:hover {
+            border-color: #10b981;
+            color: #10b981;
+        }
+        .import-label-btn:hover {
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+
+        .theme-toggle-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.6rem 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .theme-toggle-btn:hover {
+            border-color: var(--primary);
+        }
+
+        header h1 {
+            font-size: 2.3rem;
+            margin-bottom: 0.5rem;
+            font-weight: 800;
+        }
+
+        header h1 span {
+            color: var(--primary);
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .control-center {
+            max-width: 1800px;
+            margin: 0 auto 2rem auto;
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .control-center { grid-template-columns: 1fr; }
+            .action-bar-left, .theme-toggle-btn { position: static; margin-bottom: 1rem; display: inline-flex; }
+        }
+
+        .panel-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .panel-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .network-picker-select {
+            width: 100%;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .network-picker-select:focus {
+            border-color: var(--primary);
+        }
+
+        .creator-form {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .creator-form input {
+            padding: 0.6rem 0.8rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .creator-form input:focus { border-color: var(--primary); }
+        .input-ev { flex: 1; font-family: monospace; }
+        .input-ds { flex: 2; }
+
+        .btn-add {
+            background-color: var(--primary);
+            color: #000;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        .btn-add:hover { opacity: 0.9; }
+
+        .main-container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-card);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 1.1rem 0.9rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+            overflow: visible;
+        }
+
+        th {
+            background-color: var(--bg-header);
+            color: var(--text-main);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+        }
+
+        .header-title-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .btn-remove-column {
+            background: transparent;
+            border: none;
+            color: var(--danger);
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            line-height: 1;
+        }
+        .btn-remove-column:hover {
+            background-color: rgba(239, 68, 68, 0.15);
+        }
+
+        /* Fixed Width Dimensions Layout Columns proportions */
+        .af-col { width: 220px; }
+        .desc-col { width: 340px; }
+        .network-col { width: 250px; }
+        
+        .action-col { 
+            width: 70px !important; 
+            min-width: 70px !important;
+            max-width: 70px !important;
+            text-align: center; 
+        }
+
+        .action-cell-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-width: 44px;
+            flex-shrink: 0 !important;
+        }
+
+        .af-badge {
+            display: inline-block;
+            background-color: var(--primary-bg-alpha);
+            color: var(--primary-text-dark);
+            border: 1px solid rgba(0, 202, 157, 0.3);
+            padding: 0.4rem 0.75rem;
+            border-radius: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 0.85rem;
+            max-width: 100%;
+            word-break: break-all;
+        }
+
+        .desc-content-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .desc-text-box {
+            font-size: 0.9rem;
+            font-weight: 600;
+            word-break: break-word;
+            flex: 1;
+        }
+
+        .desc-edit-input {
+            width: 100%;
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            border: 2px solid var(--primary);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-size: 0.88rem;
+            outline: none;
+        }
+
+        .btn-utility {
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            padding: 0.4rem;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0 !important;
+        }
+        .btn-edit-desc {
+            color: var(--text-muted);
+        }
+        .btn-edit-desc:hover {
+            background-color: var(--bg-header);
+            border-color: var(--border);
+            color: var(--text-main);
+        }
+        .btn-delete {
+            color: var(--danger);
+            width: 36px;
+            height: 36px;
+        }
+        .btn-delete:hover {
+            background-color: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger-hover);
+        }
+        .btn-utility svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+            flex-shrink: 0 !important;
+        }
+
+        .network-select {
+            width: 100%;
+            padding: 0.5rem 1.8rem 0.5rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            white-space: normal;
+        }
+        .network-select:focus { border-color: var(--primary); }
+
+        .network-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 0.4rem;
+            display: block;
+        }
+        .meta-t { color: var(--meta); }
+        .tiktok-t { color: var(--tiktok); }
+        .google-t { color: var(--google); }
+        .amazon-t { color: var(--amazon); }
+        .pinterest-t { color: var(--pinterest); }
+
+        /* Modal Overlays styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--overlay);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 480px;
+            padding: 1.75rem;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);
+            transform: scale(0.95);
+            transition: transform 0.2s ease;
+        }
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+        .modal-header h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .modal-header p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            margin-bottom: 1.25rem;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 2px solid var(--border);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            font-family: 'Courier New', Courier, monospace;
+            outline: none;
+            margin-bottom: 1.5rem;
+        }
+        .modal-input:focus {
+            border-color: var(--primary);
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+        .btn-cancel {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .btn-cancel:hover {
+            background-color: var(--bg-header);
+        }
+        .btn-confirm-delete {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .btn-confirm-delete:hover {
+            background-color: var(--danger-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="action-bar-left">
+            <button class="export-btn" onclick="exportToExcel()">
+                <span>📊</span> Export Schema (.xls)
+            </button>
+            <label class="import-label-btn" for="xlsFileInput">
+                <span>📥</span> Import Schema (.xls)
+                <input type="file" id="xlsFileInput" accept=".xls,.html" style="display: none;" onchange="importFromExcel(event)">
+            </label>
+        </div>
+
+        <button class="theme-toggle-btn" id="themeToggle" onclick="toggleTheme()">
+            <span id="themeIcon">🌙</span> <span id="themeText">Dark Mode</span>
+        </button>
+        
+        <h1>AppsFlyer SDK <span>Event Mapper</span></h1>
+        <p>Flexible custom schema matching configuration engine for performance channels.</p>
+    </header>
+
+    <section class="control-center">
+        <div class="panel-card">
+            <div class="panel-title">📢 Add Media Network Column</div>
+            <select id="networkPicker" class="network-picker-select" onchange="handleAddNetworkColumn(this)">
+                <option value="" selected disabled>+ Select network to add...</option>
+                <option value="meta">Meta Ads</option>
+                <option value="tiktok">TikTok Ads</option>
+                <option value="google">Google Ads</option>
+                <option value="amazon">Amazon Ads</option>
+                <option value="pinterest">Pinterest Ads</option>
+            </select>
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-title">➕ Add Custom AppsFlyer Event Anchor</div>
+            <form class="creator-form" onsubmit="createNewAnchorRow(event)">
+                <input type="text" id="newAfEvent" class="input-ev" placeholder="e.g., af_unlocked_achievement" required>
+                <input type="text" id="newAfDesc" class="input-ds" placeholder="Provide event use-case details..." required>
+                <button type="submit" class="btn-add">Add Row</button>
+            </form>
+        </div>
+    </section>
+
+    <main class="main-container">
+        <div class="table-responsive">
+            <table id="masterMappingTable">
+                <thead>
+                    <tr id="headerRow">
+                        </tr>
+                </thead>
+                <tbody id="eventTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="customEventModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalNetworkTitle">Create Custom Network Event</h3>
+                <p>Type down the custom identifier down below to dynamically map it to this row placeholder.</p>
+            </div>
+            <input type="text" id="customEventInput" class="modal-input" placeholder="e.g., custom_conversion_test">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeCustomModal()">Cancel</button>
+                <button class="btn-add" onclick="submitCustomModalValue()">Save Event</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 style="color: var(--danger);">Confirm Entry Deletion</h3>
+                <p id="deleteModalMessage">Are you sure you want to delete this row entry?</p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn-confirm-delete" onclick="submitDeleteRowAction()">Delete Row</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const networkOptions = {
+            meta: ["CompleteRegistration", "fb_mobile_activate_app", "Purchase", "AddToCart", "InitiateCheckout", "ViewContent", "Search", "StartTrial", "Subscribe", "AchievedLevel", "CompletedTutorial"],
+            tiktok: ["CompleteRegistration", "Login", "Purchase", "AddToCart", "InitiateCheckout", "ViewContent", "Search", "StartTrial", "Subscribe", "AchieveLevel", "CompleteTutorial"],
+            google: ["sign_up", "login", "purchase", "add_to_cart", "begin_checkout", "view_item", "search", "app_store_subscription_convert", "app_store_subscription_renew", "level_up", "tutorial_complete"],
+            amazon: ["SIGN_UP", "LOGIN", "PURCHASE", "ADD_TO_CART", "START_CHECKOUT", "VIEW_PRODUCT", "SEARCH", "START_TRIAL", "SUBSCRIBE", "LEVEL_UP", "TUTORIAL_COMPLETE"],
+            pinterest: ["signup", "checkout", "add_to_cart", "lead", "page_visit", "search"]
+        };
+
+        const networkMetaDetails = {
+            meta: { title: "Meta Ads", subtitle: "App Events Schema", class: "meta-t" },
+            tiktok: { title: "TikTok Ads", subtitle: "Event API Schema", class: "tiktok-t" },
+            google: { title: "Google Ads", subtitle: "Firebase Analytics", class: "google-t" },
+            amazon: { title: "Amazon Ads", subtitle: "App Event Model", class: "amazon-t" },
+            pinterest: { title: "Pinterest Ads", subtitle: "Conversion Schema", class: "pinterest-t" }
+        };
+
+        let activeNetworks = ["meta", "tiktok", "google"];
+
+        let eventData = [
+            { afEvent: "af_complete_registration", desc: "Triggered when a user completes account sign-up or registration validation.", meta: "CompleteRegistration", tiktok: "CompleteRegistration", google: "sign_up", amazon: "SIGN_UP", pinterest: "signup" },
+            { afEvent: "af_login", desc: "Triggered whenever a user logs inside an active user profile ecosystem.", meta: "fb_mobile_activate_app", tiktok: "Login", google: "login", amazon: "LOGIN", pinterest: "" },
+            { afEvent: "af_purchase", desc: "Triggered when a definitive financial checkout step maps clean success.", meta: "Purchase", tiktok: "Purchase", google: "purchase", amazon: "PURCHASE", pinterest: "checkout" },
+            { afEvent: "af_add_to_cart", desc: "Triggered when structural objects push onto local storage baskets.", meta: "AddToCart", tiktok: "AddToCart", google: "add_to_cart", amazon: "ADD_TO_CART", pinterest: "add_to_cart" },
+            { afEvent: "af_initiated_checkout", desc: "Triggered when checkout payment processing elements activate.", meta: "InitiateCheckout", tiktok: "InitiateCheckout", google: "begin_checkout", amazon: "START_CHECKOUT", pinterest: "lead" },
+            { afEvent: "af_content_view", desc: "Triggered when target screens, elements, SKUs or layouts map impressions.", meta: "ViewContent", tiktok: "ViewContent", google: "view_item", amazon: "VIEW_PRODUCT", pinterest: "page_visit" },
+            { afEvent: "af_search", desc: "Triggered when search queries parse inside native system queries.", meta: "Search", tiktok: "Search", google: "search", amazon: "SEARCH", pinterest: "search" },
+            { afEvent: "af_start_trial", desc: "Triggered when temporary free utility validation funnels map conversions.", meta: "StartTrial", tiktok: "StartTrial", google: "app_store_subscription_convert", amazon: "START_TRIAL", pinterest: "" },
+            { afEvent: "af_subscribe", desc: "Triggered when automated repeat value models charge clean pipeline runs.", meta: "Subscribe", tiktok: "Subscribe", google: "app_store_subscription_renew", amazon: "SUBSCRIBE", pinterest: "" },
+            { afEvent: "af_level_achieved", desc: "Triggered when game milestones or leveling tier checks trigger clear completions.", meta: "AchievedLevel", tiktok: "AchieveLevel", google: "level_up", amazon: "LEVEL_UP", pinterest: "" },
+            { afEvent: "af_tutorial_completion", desc: "Triggered when onboarding instructional sequences route safely across final nodes.", meta: "CompletedTutorial", tiktok: "CompleteTutorial", google: "tutorial_complete", amazon: "TUTORIAL_COMPLETE", pinterest: "" }
+        ];
+
+        let activeModalContext = { networkKey: null, rowIndex: null };
+        let activeDeleteContextRowIndex = null;
+        let activeEditingDescRowIndex = null;
+
+        const tableBody = document.getElementById("eventTableBody");
+        const networkPicker = document.getElementById("networkPicker");
+        const modalOverlay = document.getElementById("customEventModal");
+        const modalInput = document.getElementById("customEventInput");
+        const deleteConfirmModal = document.getElementById("deleteConfirmModal");
+
+        function exportToExcel() {
+            let excelHTML = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">`;
+            excelHTML += `<head><meta charset="UTF-8"></head><body>`;
+            excelHTML += `<table border="1" style="border-collapse:collapse; font-family:sans-serif;">`;
+            
+            excelHTML += `<tr style="background-color:#00ca9d; color:#ffffff; font-weight:bold;">`;
+            excelHTML += `<th>AppsFlyer SDK Anchor</th><th>Description Details</th>`;
+            activeNetworks.forEach(netKey => {
+                excelHTML += `<th data-excel-net="${netKey}">${networkMetaDetails[netKey].title} (${networkMetaDetails[netKey].subtitle})</th>`;
+            });
+            excelHTML += `</tr>`;
+
+            eventData.forEach(item => {
+                excelHTML += `<tr>`;
+                excelHTML += `<td style="font-weight:bold; background-color:#f1f5f9;">${item.afEvent}</td>`;
+                excelHTML += `<td>${item.desc}</td>`;
+                activeNetworks.forEach(netKey => {
+                    excelHTML += `<td>${item[netKey] || ""}</td>`;
+                });
+                excelHTML += `</tr>`;
+            });
+
+            excelHTML += `</table></body></html>`;
+
+            const blob = new Blob([excelHTML], { type: "application/vnd.ms-excel;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "appsflyer_sdk_network_mapping.xls";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Processing Engine for previously downloaded Excel maps imports
+        function importFromExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const contents = e.target.result;
+                
+                // Construct a temporary DOM environment to read table cells seamlessly
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(contents, "text/html");
+                const rows = doc.querySelectorAll("table tr");
+
+                if (rows.length < 2) {
+                    alert("Unable to process file mapping layout. Please provide a file generated directly by this tool.");
+                    return;
+                }
+
+                // Analyze headers to identify which ad network columns need to be loaded
+                const headerCells = rows[0].querySelectorAll("th");
+                let importedNetworksOrder = [];
+                let parsedActiveNetworks = [];
+
+                for (let i = 2; i < headerCells.length; i++) {
+                    const headerText = headerCells[i].innerText.toLowerCase();
+                    let identifiedKey = null;
+
+                    if (headerText.includes("meta")) identifiedKey = "meta";
+                    else if (headerText.includes("tiktok")) identifiedKey = "tiktok";
+                    else if (headerText.includes("google")) identifiedKey = "google";
+                    else if (headerText.includes("amazon")) identifiedKey = "amazon";
+                    else if (headerText.includes("pinterest")) identifiedKey = "pinterest";
+
+                    if (identifiedKey) {
+                        importedNetworksOrder.push(identifiedKey);
+                        parsedActiveNetworks.push(identifiedKey);
+                    }
+                }
+
+                if (parsedActiveNetworks.length === 0) {
+                    alert("No valid Ad Network mappings found in the uploaded file header.");
+                    return;
+                }
+
+                // Parse cell rows to overwrite dataset array
+                let importedDataset = [];
+
+                for (let r = 1; r < rows.length; r++) {
+                    const cells = rows[r].querySelectorAll("td");
+                    if (cells.length < 2) continue;
+
+                    const afEventName = cells[0].innerText.trim();
+                    const afEventDesc = cells[1].innerText.trim();
+
+                    let rowObject = {
+                        afEvent: afEventName,
+                        desc: afEventDesc,
+                        meta: "", tiktok: "", google: "", amazon: "", pinterest: ""
+                    };
+
+                    // Map columns dynamically matching order calculations
+                    importedNetworksOrder.forEach((netKey, idx) => {
+                        const cellIndex = 2 + idx;
+                        if (cells[cellIndex]) {
+                            let cellValue = cells[cellIndex].innerText.trim();
+                            if (cellValue === "— (Skip Event)") cellValue = "";
+                            rowObject[netKey] = cellValue;
+
+                            // Register custom event strings back into dynamic validation array option sets
+                            if (cellValue !== "" && !networkOptions[netKey].includes(cellValue)) {
+                                networkOptions[netKey].push(cellValue);
+                            }
+                        }
+                    });
+
+                    importedDataset.push(rowObject);
+                }
+
+                // Lock changes back to application state, redraw mapping table workspace
+                activeNetworks = parsedActiveNetworks;
+                eventData = importedDataset;
+                renderTable();
+                
+                // Clear out file input element to enable repeat operations
+                event.target.value = "";
+            };
+
+            reader.readAsText(file);
+        }
+
+        function renderTableHeader() {
+            const headerRow = document.getElementById("headerRow");
+            let headerHTML = `
+                <th class="af-col">AppsFlyer SDK Anchor</th>
+                <th class="desc-col">Description Details</th>
+            `;
+
+            activeNetworks.forEach(netKey => {
+                const info = networkMetaDetails[netKey];
+                headerHTML += `
+                    <th class="network-col" data-network-hd="${netKey}">
+                        <div class="header-title-container">
+                            <div><span class="network-title ${info.class}">${info.title}</span>(${info.subtitle})</div>
+                            <button class="btn-remove-column" title="Remove Column" onclick="handleRemoveNetworkColumn('${netKey}')">✕</button>
+                        </div>
+                    </th>
+                `;
+            });
+
+            headerHTML += `<th class="action-col"></th>`;
+            headerRow.innerHTML = headerHTML;
+        }
+
+        function syncNetworkPickerDropdownStates() {
+            Array.from(networkPicker.options).forEach(opt => {
+                if (!opt.value) return; 
+                opt.disabled = activeNetworks.includes(opt.value);
+            });
+            networkPicker.value = "";
+        }
+
+        function handleAddNetworkColumn(selectElement) {
+            const selectedNetworkKey = selectElement.value;
+            if (!selectedNetworkKey || activeNetworks.includes(selectedNetworkKey)) return;
+
+            activeNetworks.push(selectedNetworkKey);
+            renderTable();
+        }
+
+        function handleRemoveNetworkColumn(networkKey) {
+            activeNetworks = activeNetworks.filter(item => item !== networkKey);
+            renderTable();
+        }
+
+        function activateInlineDescEdit(rowIndex) {
+            activeEditingDescRowIndex = rowIndex;
+            refreshTableRow(rowIndex);
+            
+            const inputField = document.getElementById(`desc-input-${rowIndex}`);
+            if (inputField) {
+                inputField.focus();
+                const length = inputField.value.length;
+                inputField.setSelectionRange(length, length);
+            }
+        }
+
+        function saveInlineDescValue(rowIndex, elementValue) {
+            eventData[rowIndex].desc = elementValue.trim();
+            activeEditingDescRowIndex = null;
+            renderTable();
+        }
+
+        function generateInteractiveCell(networkKey, currentValue, rowIndex) {
+            const standardOptions = networkOptions[networkKey];
+            let html = `<select class="network-select" onchange="handleSelectChange('${networkKey}', ${rowIndex}, this)">`;
+            html += `<option value="" ${currentValue === "" ? "selected" : ""}>— (Skip Event)</option>`;
+            
+            standardOptions.forEach(opt => {
+                const isSelected = opt === currentValue ? "selected" : "";
+                html += `<option value="${opt}" ${isSelected}>${opt}</option>`;
+            });
+            
+            html += `<option value="__CUSTOM_TRIGGER__" style="font-weight:bold; color:var(--primary-text-dark);">[+ Create Custom Event]</option>`;
+            html += `</select>`;
+            return html;
+        }
+
+        function handleSelectChange(networkKey, rowIndex, element) {
+            if (element.value === "__CUSTOM_TRIGGER__") {
+                openCustomModal(networkKey, rowIndex);
+                element.value = eventData[rowIndex][networkKey] || ""; 
+            } else {
+                eventData[rowIndex][networkKey] = element.value;
+                refreshTableRow(rowIndex);
+            }
+        }
+
+        function openCustomModal(networkKey, rowIndex) {
+            activeModalContext = { networkKey, rowIndex };
+            const networkFormattedNames = { meta: 'Meta Ads', tiktok: 'TikTok Ads', google: 'Google Ads', amazon: 'Amazon Ads', pinterest: 'Pinterest Ads' };
+            
+            document.getElementById("modalNetworkTitle").innerText = `New ${networkFormattedNames[networkKey]} Custom Event`;
+            modalInput.value = "";
+            modalOverlay.classList.add("active");
+            setTimeout(() => modalInput.focus(), 50);
+        }
+
+        function closeCustomModal() {
+            modalOverlay.classList.remove("active");
+            activeModalContext = { networkKey: null, rowIndex: null };
+        }
+
+        function submitCustomModalValue() {
+            const { networkKey, rowIndex } = activeModalContext;
+            if (!networkKey || rowIndex === null) return;
+
+            const customValue = modalInput.value.trim();
+            if (customValue !== "") {
+                if (!networkOptions[networkKey].includes(customValue)) {
+                    networkOptions[networkKey].push(customValue);
+                }
+                eventData[rowIndex][networkKey] = customValue;
+                renderTable();
+            }
+            closeCustomModal();
+        }
+
+        modalInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                submitCustomModalValue();
+            }
+        });
+
+        function openDeleteModal(rowIndex) {
+            activeDeleteContextRowIndex = rowIndex;
+            document.getElementById("deleteModalMessage").innerText = `Are you sure you want to delete the mapping configuration row for "${eventData[rowIndex].afEvent}"?`;
+            deleteConfirmModal.classList.add("active");
+        }
+
+        function closeDeleteModal() {
+            deleteConfirmModal.classList.remove("active");
+            activeDeleteContextRowIndex = null;
+        }
+
+        function submitDeleteRowAction() {
+            if (activeDeleteContextRowIndex !== null) {
+                eventData.splice(activeDeleteContextRowIndex, 1);
+                renderTable();
+            }
+            closeDeleteModal();
+        }
+
+        function refreshTableRow(rowIndex) {
+            const rowElement = tableBody.children[rowIndex];
+            if (!rowElement) return;
+            const item = eventData[rowIndex];
+
+            let descHTML = "";
+            if (activeEditingDescRowIndex === rowIndex) {
+                descHTML = `
+                    <input type="text" class="desc-edit-input" id="desc-input-${rowIndex}" 
+                        value="${item.desc.replace(/"/g, '&quot;')}" 
+                        onblur="saveInlineDescValue(${rowIndex}, this.value)"
+                        onkeydown="if(event.key === 'Enter') { this.blur(); }">
+                `;
+            } else {
+                descHTML = `
+                    <div class="desc-content-container">
+                        <div class="desc-text-box">${item.desc}</div>
+                        <button class="btn-utility btn-edit-desc" title="Edit Description" onclick="activateInlineDescEdit(${rowIndex})">
+                            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                        </button>
+                    </div>
+                `;
+            }
+
+            let rowCellsHTML = `
+                <td><span class="af-badge">${item.afEvent}</span></td>
+                <td>${descHTML}</td>
+            `;
+
+            activeNetworks.forEach(netKey => {
+                rowCellsHTML += `<td>${generateInteractiveCell(netKey, item[netKey] || "", rowIndex)}</td>`;
+            });
+
+            rowCellsHTML += `
+                <td class="action-col">
+                    <div class="action-cell-wrapper">
+                        <button class="btn-utility btn-delete" title="Delete Row" onclick="openDeleteModal(${rowIndex})">
+                            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        </button>
+                    </div>
+                </td>
+            `;
+
+            rowElement.innerHTML = rowCellsHTML;
+        }
+
+        function createNewAnchorRow(e) {
+            e.preventDefault();
+            const afInput = document.getElementById("newAfEvent");
+            const dsInput = document.getElementById("newAfDesc");
+
+            const newEventName = afInput.value.trim();
+            const newEventDesc = dsInput.value.trim();
+
+            if (!newEventName || !newEventDesc) return;
+
+            eventData.push({
+                afEvent: newEventName, desc: newEventDesc,
+                meta: "", tiktok: "", google: "", amazon: "", pinterest: ""
+            });
+
+            afInput.value = "";
+            dsInput.value = "";
+            renderTable();
+        }
+
+        function renderTable() {
+            renderTableHeader();
+            syncNetworkPickerDropdownStates();
+            tableBody.innerHTML = "";
+            
+            eventData.forEach((item, index) => {
+                const row = document.createElement("tr");
+                
+                let descHTML = "";
+                if (activeEditingDescRowIndex === index) {
+                    descHTML = `
+                        <input type="text" class="desc-edit-input" id="desc-input-${index}" 
+                            value="${item.desc.replace(/"/g, '&quot;')}" 
+                            onblur="saveInlineDescValue(${index}, this.value)"
+                            onkeydown="if(event.key === 'Enter') { this.blur(); }">
+                    `;
+                } else {
+                    descHTML = `
+                        <div class="desc-content-container">
+                            <div class="desc-text-box">${item.desc}</div>
+                            <button class="btn-utility btn-edit-desc" title="Edit Description" onclick="activateInlineDescEdit(${index})">
+                                <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                let rowHTML = `
+                    <td><span class="af-badge">${item.afEvent}</span></td>
+                    <td>${descHTML}</td>
+                `;
+
+                activeNetworks.forEach(netKey => {
+                    rowHTML += `<td>${generateInteractiveCell(netKey, item[netKey] || "", index)}</td>`;
+                });
+
+                rowHTML += `
+                    <td class="action-col">
+                        <div class="action-cell-wrapper">
+                            <button class="btn-utility btn-delete" title="Delete Row" onclick="openDeleteModal(${index})">
+                                <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                row.innerHTML = rowHTML;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+            const targetTheme = currentTheme === "light" ? "dark" : "light";
+            
+            document.documentElement.setAttribute("data-theme", targetTheme);
+            
+            const icon = document.getElementById("themeIcon");
+            const text = document.getElementById("themeText");
+            
+            if (targetTheme === "dark") {
+                icon.innerText = "☀️"; text.innerText = "Light Mode";
+            } else {
+                icon.innerText = "🌙"; text.innerText = "Dark Mode";
+            }
+        }
+
+        renderTable();
+    </script>
+</body>
+</html>
